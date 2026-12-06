@@ -3,6 +3,7 @@ Downloads/spot	https://github.com/xou816/spot.git
 models/au_fuel_prices	https://github.com/mhs795/au-fuel-prices.git
 models/capita-py	https://github.com/mhs795/capita-py.git
 models/CGE	https://github.com/mhs795/aus-cge.git
+models/cosmic_sweep	https://github.com/mhs795/cosmic-sweep.git
 models/daria_r	https://github.com/mhs795/daria-r.git
 models/EV_sales	https://github.com/mhs795/ev-sales.git
 models/gas_market_model	https://github.com/mhs795/GARY-gas-allocation-and-regional-yield.git
