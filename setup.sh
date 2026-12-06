@@ -27,7 +27,7 @@ LOG="$KIT/setup-$(date +%Y%m%d-%H%M%S).log"
 DRY=0; HARDWARE=0; HIDPI=0
 FAILED=()
 
-PHASES=(preflight repos apt gpu flatpak snap python r node vscode dotfiles clone desktop finish)
+PHASES=(preflight repos apt gpu flatpak snap python r node vscode dotfiles clone desktop macbook finish)
 
 # --- output helpers -------------------------------------------------------
 c_hdr()  { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
@@ -59,7 +59,14 @@ while [ $# -gt 0 ]; do
         *)              WANTED+=("$1"); shift ;;
     esac
 done
-[ ${#WANTED[@]} -eq 0 ] && WANTED=("${PHASES[@]}")
+# "macbook" is laptop-only (lid handling), so a default run skips it unless
+# --hardware-too is given; name it explicitly to run it on its own.
+if [ ${#WANTED[@]} -eq 0 ]; then
+    for p in "${PHASES[@]}"; do
+        [ "$p" = macbook ] && [ "$HARDWARE" = 0 ] && continue
+        WANTED+=("$p")
+    done
+fi
 
 want() { local p; for p in "${WANTED[@]}"; do [ "$p" = "$1" ] && return 0; done; return 1; }
 
@@ -550,6 +557,45 @@ if want desktop; then
     # text scaling: the autostart script sets this per desktop session
     if [ "$DRY" = 0 ] && have gsettings; then
         gsettings set org.gnome.desktop.interface text-scaling-factor 1.0 2>>"$LOG" && c_ok "text scaling reset to 1.0"
+    fi
+fi
+
+
+# ===========================================================================
+# macbook — LAPTOP ONLY: lid-open screen wake + lid-shut CPU cap (MBP 2015)
+#   Skipped on a default run; use  ./setup.sh macbook  or --hardware-too.
+#   Files live in system/macbook/.
+# ===========================================================================
+if want macbook; then
+    c_hdr "MacBook lid handling"
+    S="$KIT/system/macbook"
+    if [ ! -d "$S" ]; then c_skip "system/macbook missing"; else
+        # acpid watches the lid; tlp is the battery/AC profile manager.
+        run sudo apt-get install -y acpid tlp tlp-rdw && c_ok "acpid + tlp installed" || c_err "apt: acpid/tlp"
+
+        # Lid script: shut = no turbo + 40% clock cap (the lid blocks the
+        # hinge vent); open = wake the screen, then lift the caps.
+        run sudo install -m 755 "$S/lid-cool.sh"          /usr/local/bin/lid-cool.sh
+        run sudo install -m 644 "$S/lid-cool.event"       /etc/acpi/events/lid-cool
+        # Persistent virtual keyboard: taps Shift 6x over ~3.5s after lid open,
+        # because COSMIC ignores the first tap while still resuming from suspend.
+        run sudo install -m 755 "$S/lid-wake-daemon.py"   /usr/local/bin/lid-wake-daemon.py
+        run sudo install -m 644 "$S/lid-wake.service"     /etc/systemd/system/lid-wake.service
+        run sudo systemctl daemon-reload
+        run sudo systemctl enable --now lid-wake.service && c_ok "lid-wake service running" || c_err "lid-wake.service"
+        run sudo systemctl restart acpid && c_ok "acpid rule lid-cool active" || c_err "acpid restart"
+
+        # TLP: no CPU caps on battery or AC (the lid script handles lid-shut).
+        if [ "$DRY" = 0 ] && [ -f /etc/tlp.conf ]; then
+            [ -f /etc/tlp.conf.bak ] || sudo cp /etc/tlp.conf /etc/tlp.conf.bak
+            sudo sed -i -E \
+                -e 's/^#?CPU_MAX_PERF_ON_BAT=.*/CPU_MAX_PERF_ON_BAT=100/' \
+                -e 's/^#?CPU_BOOST_ON_BAT=.*/CPU_BOOST_ON_BAT=1/' \
+                -e 's/^#?CPU_MAX_PERF_ON_AC=.*/CPU_MAX_PERF_ON_AC=100/' /etc/tlp.conf
+            grep -q '^CPU_MAX_PERF_ON_AC=100' /etc/tlp.conf || echo 'CPU_MAX_PERF_ON_AC=100' | sudo tee -a /etc/tlp.conf >/dev/null
+            run sudo tlp start && c_ok "tlp: no CPU caps on AC or battery"
+        fi
+        c_warn "To stay awake lid-shut, run Claude under: systemd-inhibit --what=handle-lid-switch:sleep:idle"
     fi
 fi
 

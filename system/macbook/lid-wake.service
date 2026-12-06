@@ -1,0 +1,9 @@
+[Unit]
+Description=Persistent virtual keyboard used to wake the screen on lid open
+
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/local/bin/lid-wake-daemon.py
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

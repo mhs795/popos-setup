@@ -1,0 +1,3 @@
+# acpid event: run the lid-cool script whenever the lid opens or closes
+event=button/lid.*
+action=/usr/local/bin/lid-cool.sh
