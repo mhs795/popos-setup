@@ -142,9 +142,10 @@ Run `./setup.sh macbook` on the MacBook. Files are in `system/macbook/`.
 - **Lid shut:** `acpid` runs `lid-cool.sh`, which turns off turbo and caps the
   CPU at 40%. The lid blocks the hinge vent, so it runs hot when kept awake.
 - **Lid open:** the same script signals `lid-wake.service`, a persistent virtual
-  keyboard that taps Shift 6 times over ~3.5 s to wake the COSMIC screen. The
-  first tap alone was often lost because it fired while the machine was still
-  resuming, so the screen stayed off. Extra taps on an awake screen do nothing.
+  keyboard that taps Shift 10 times over ~10 s to wake the COSMIC screen. Resume
+  from suspend takes ~4 s, so the earlier 3.5 s of taps all landed too soon and
+  the screen stayed black. A systemd resume hook (`lid-wake-resume`) also starts
+  the taps right after resume. Extra taps on an awake screen do nothing.
   Then turbo and 100% clock are restored.
 - **TLP:** `CPU_MAX_PERF_ON_AC/BAT=100` and `CPU_BOOST_ON_BAT=1`, so no caps
   when the lid is open (original saved as `/etc/tlp.conf.bak`).

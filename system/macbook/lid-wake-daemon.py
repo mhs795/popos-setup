@@ -2,7 +2,7 @@
 # Persistent virtual keyboard for "wake on lid open".
 # Created ONCE at boot so COSMIC already knows about it.
 # When this process receives SIGUSR1 (sent by lid-cool.sh on lid open) it
-# taps Shift several times over ~4 seconds. The first tap often lands while
+# taps Shift several times over ~10 seconds (resume from suspend takes ~4 s here). The first tap often lands while
 # the machine is still resuming from suspend and the compositor ignores it,
 # so we keep tapping until it has surely come back. Extra taps on an
 # already-awake screen do nothing.
@@ -13,7 +13,7 @@ UI_SET_EVBIT, UI_SET_KEYBIT = 0x40045564, 0x40045565
 UI_DEV_CREATE = 0x5501
 
 # Seconds after the lid opens at which to tap Shift.
-TAP_TIMES = (0.0, 0.5, 1.0, 1.75, 2.5, 3.5)
+TAP_TIMES = (0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.5, 10.0)
 
 fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
 fcntl.ioctl(fd, UI_SET_EVBIT, EV_KEY)

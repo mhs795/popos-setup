@@ -582,6 +582,8 @@ if want macbook; then
         # because COSMIC ignores the first tap while still resuming from suspend.
         run sudo install -m 755 "$S/lid-wake-daemon.py"   /usr/local/bin/lid-wake-daemon.py
         run sudo install -m 644 "$S/lid-wake.service"     /etc/systemd/system/lid-wake.service
+        # Also start the Shift taps right after every resume from suspend.
+        run sudo install -m 755 "$S/lid-wake-resume.sh"   /usr/lib/systemd/system-sleep/lid-wake-resume
         run sudo systemctl daemon-reload
         run sudo systemctl enable --now lid-wake.service && c_ok "lid-wake service running" || c_err "lid-wake.service"
         run sudo systemctl restart acpid && c_ok "acpid rule lid-cool active" || c_err "acpid restart"
