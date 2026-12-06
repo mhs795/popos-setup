@@ -1,0 +1,60 @@
+#!/bin/bash
+# COSMICfix - unstick the COSMIC desktop WITHOUT rebooting.
+#
+# Background: after a lid open, some COSMIC panel/applet client can get stuck
+# in a loop ("Protocol error 2 on object wl_shm_pool") and hog the CPU.
+# This script restarts the panel and applets (cosmic-session respawns them)
+# and first kills any COSMIC process that is spinning the CPU.
+#
+# It NEVER touches cosmic-comp (the compositor) or cosmic-session, because
+# killing those would log you out and lose your open windows.
+#
+# Usage:  COSMICfix          do the fix
+#         COSMICfix --dry    only show what it would do
+#
+# Best run from a text console (Ctrl+Alt+F3) if the desktop is frozen.
+
+DRY=0
+[ "$1" = "--dry" ] && DRY=1
+
+# CPU % above which a COSMIC process counts as "spinning".
+CPU_LIMIT=80
+
+# Processes we must never kill (the compositor and session manager).
+PROTECTED="cosmic-comp|cosmic-session|cosmic-greeter"
+
+run() {  # print the command, and run it unless this is a dry run
+  echo "  \$ $*"
+  [ "$DRY" = 1 ] || "$@"
+}
+
+echo "1) Looking for COSMIC processes using more than ${CPU_LIMIT}% CPU..."
+# ps lists: pid, cpu%, command name. We keep only cosmic-* names we may kill.
+ps -u "$USER" -o pid=,pcpu=,comm= | awk -v lim="$CPU_LIMIT" '$2+0 > lim && $3 ~ /^cosmic/ {print $1, $3}' |
+while read -r pid name; do
+  if echo "$name" | grep -qE "^($PROTECTED)"; then
+    echo "  skipping $name ($pid): protected"
+  else
+    echo "  $name ($pid) is spinning"
+    run kill "$pid"
+  fi
+done
+
+echo "2) Restarting the panel and applets (the session brings them back)..."
+run pkill -u "$USER" -x cosmic-panel
+run pkill -u "$USER" -f '^cosmic-applet-'
+run pkill -u "$USER" -x cosmic-launcher
+
+[ "$DRY" = 1 ] && { echo "Dry run only - nothing was changed."; exit 0; }
+
+echo "3) Waiting for the panel to come back..."
+for _ in $(seq 1 15); do
+  sleep 1
+  if pgrep -u "$USER" -x cosmic-panel >/dev/null; then
+    echo "  panel is back. Done."
+    exit 0
+  fi
+done
+echo "  panel did not come back after 15s. Next step: log out and back in"
+echo "  (this keeps the system running but closes your windows)."
+exit 1

@@ -534,6 +534,7 @@ if want clone; then
     link models/au_fuel_prices/PRICES PRICES prices
     link models/capita-py/CAPITA      CAPITA capita
     link models/hank_au/bin/hank      HANK   hank
+    link models/cosmic_sweep/COSMICsweep COSMICsweep   # monthly COSMIC tidy-up (repo: cosmic-sweep)
 fi
 
 

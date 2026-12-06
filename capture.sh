@@ -71,7 +71,7 @@ done
 cp -f "$HOME"/.config/autostart/*.desktop "$D/autostart/" 2>/dev/null
 cp -f "$HOME"/.local/share/applications/open-html.desktop "$D/applications/" 2>/dev/null
 # hand-written scripts in ~/.local/bin (skip symlinks into repos and pip shims)
-for f in fix-text-scaling.sh gdrive mount-gdrive.sh open-html NRL; do
+for f in fix-text-scaling.sh gdrive mount-gdrive.sh open-html NRL COSMICfix; do
     [ -f "$HOME/.local/bin/$f" ] && [ ! -L "$HOME/.local/bin/$f" ] && cp -f "$HOME/.local/bin/$f" "$D/local-bin/$f"
 done
 say "dotfiles: $(ls "$D" | wc -l) files + $(ls "$D/autostart" 2>/dev/null | wc -l) autostart entries"

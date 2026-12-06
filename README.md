@@ -153,3 +153,12 @@ Run `./setup.sh macbook` on the MacBook. Files are in `system/macbook/`.
 - **Known COSMIC bug:** after a wake, `cosmic-session` can loop logging
   `Protocol error 2 on object wl_shm_pool` and leak RAM. Only logging out and
   in fixes it.
+
+## COSMIC commands
+
+- `COSMICfix` — unsticks a frozen or looping COSMIC panel without a reboot (the
+  `wl_shm_pool` bug above). Kills any spinning `cosmic-*` process and restarts the
+  panel and applets. Never touches `cosmic-comp` or `cosmic-session`. `COSMICfix --dry`
+  shows what it would do. Installed to `~/.local/bin` by the `dotfiles` phase.
+- `COSMICsweep` — monthly COSMIC tidy-up run by headless Claude. It lives in the
+  `cosmic-sweep` repo; the `clone` phase checks it out and links the command.
